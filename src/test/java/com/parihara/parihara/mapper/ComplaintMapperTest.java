@@ -5,11 +5,13 @@ import com.parihara.parihara.dto.ComplaintResponseDTO;
 import com.parihara.parihara.enums.Status;
 import com.parihara.parihara.model.Complaint;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@DisplayName("Complaint Mapper Test")
 class ComplaintMapperTest {
 
     private ComplaintMapper complaintMapper;
@@ -20,22 +22,88 @@ class ComplaintMapperTest {
     }
 
     @Test
-    public void shouldMapComplaintDTOToComplaint() {
-        ComplaintRequestDTO dto = new ComplaintRequestDTO(null, "Test Title", "Delhi", "Test Description", "Water Issue", null);
+    void shouldMapAllFieldsFromRequestDtoToEntity() {
+        ComplaintRequestDTO dto = new ComplaintRequestDTO(
+                null,
+                "Water Leakage",
+                "Delhi",
+                "Pipe broken near street",
+                "",
+                "Water",
+                Status.SUBMITTED
+        );
         Complaint complaint = complaintMapper.toEntity(dto);
+
+        assertNotNull(complaint);
         assertEquals(dto.getTitle(), complaint.getTitle());
+        assertEquals(dto.getDescription(), complaint.getDescription());
+        assertEquals(dto.getLocation(), complaint.getLocation());
+        assertEquals(dto.getStatus(), complaint.getStatus());
+        assertEquals(dto.getUserId(), complaint.getUserId());
+        assertEquals(dto.getCategoryName(), complaint.getCategoryName());
     }
 
     @Test
-    public void shouldThrowNullPointerException() {
-        assertThrows(NullPointerException.class, () -> complaintMapper.toEntity(null));
+    void shouldThrowExceptionWhenRequestDtoIsNull() {
+        NullPointerException exception =
+                assertThrows(NullPointerException.class,
+                        () -> complaintMapper.toEntity(null));
+
+        assertEquals("ComplaintRequestDTO must not be null", exception.getMessage());
     }
 
     @Test
-    public void shouldMapComplaintToComplaintDTO() {
-        Complaint complaint = new Complaint("CI-1234", "Test Description", "Test Title", Status.SUBMITTED, "Test location", "US-1223", "Water ISSUE", "", null);
-        ComplaintResponseDTO complaintResponseDTO = complaintMapper.toDTO(complaint);
-        assertEquals(complaint.getTitle(), complaintResponseDTO.getTitle());
+    void shouldMapAllFieldsFromEntityToResponseDto() {
+        Complaint complaint = new Complaint();
+        complaint.setComplaintId("CI-1001");
+        complaint.setTitle("Road Damage");
+        complaint.setDescription("Large pothole near junction");
+        complaint.setCategoryName("Road");
+        complaint.setImageUrl("image.png");
+        complaint.setLocation("Mumbai");
+
+        ComplaintResponseDTO responseDTO = complaintMapper.toDTO(complaint);
+
+        assertNotNull(responseDTO);
+        assertEquals(complaint.getComplaintId(), responseDTO.getComplaintId());
+        assertEquals(complaint.getTitle(), responseDTO.getTitle());
+        assertEquals(complaint.getDescription(), responseDTO.getDescription());
+        assertEquals(complaint.getCategoryName(), responseDTO.getCategoryName());
+        assertEquals(complaint.getImageUrl(), responseDTO.getImageUrl());
+        assertEquals(complaint.getLocation(), responseDTO.getLocation());
+    }
+
+    @Test
+    void shouldThrowExceptionWhenComplaintIsNull() {
+        // Act & Assert
+        NullPointerException exception =
+                assertThrows(NullPointerException.class,
+                        () -> complaintMapper.toDTO(null));
+
+        assertEquals("Complaint must not be null", exception.getMessage());
+    }
+
+    @Test
+    void shouldHandleNullFieldsGracefully() {
+        ComplaintRequestDTO dto = new ComplaintRequestDTO(
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+        );
+
+        Complaint complaint = complaintMapper.toEntity(dto);
+
+        assertNotNull(complaint);
+        assertNull(complaint.getTitle());
+        assertNull(complaint.getDescription());
+        assertNull(complaint.getLocation());
+        assertNull(complaint.getStatus());
+        assertNull(complaint.getUserId());
+        assertNull(complaint.getCategoryName());
     }
 
 }
