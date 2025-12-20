@@ -6,14 +6,14 @@ import com.parihara.parihara.model.Complaint;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+import java.util.Objects;
+
 @Slf4j
 @Service
 public class ComplaintMapper {
     public Complaint toEntity(ComplaintRequestDTO dto) {
-        if (dto == null) {
-            log.error("Complaint DTO is Null");
-            throw new NullPointerException("Complaint DTO is NULL");
-        }
+        Objects.requireNonNull(dto, "ComplaintRequestDTO must not be null");
         Complaint complaint = new Complaint();
         complaint.setTitle(dto.getTitle());
         complaint.setDescription(dto.getDescription());
@@ -21,15 +21,13 @@ public class ComplaintMapper {
         complaint.setStatus(dto.getStatus());
         complaint.setUserId(dto.getUserId());
         complaint.setCategoryName(dto.getCategoryName());
+        complaint.setCreatedOn(LocalDateTime.now());
         return complaint;
 
     }
 
     public ComplaintResponseDTO toDTO(Complaint complaint) {
-        if (complaint == null) {
-            log.error("Complaint is Null");
-            throw new NullPointerException("Complaint is Null");
-        }
+        Objects.requireNonNull(complaint, "Complaint must not be null");
         ComplaintResponseDTO complaintResponseDTO = new ComplaintResponseDTO();
         complaintResponseDTO.setComplaintId(complaint.getComplaintId());
         complaintResponseDTO.setCategoryName(complaint.getCategoryName());
