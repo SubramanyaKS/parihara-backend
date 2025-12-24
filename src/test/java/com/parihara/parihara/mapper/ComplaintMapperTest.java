@@ -24,13 +24,14 @@ class ComplaintMapperTest {
     @Test
     void shouldMapAllFieldsFromRequestDtoToEntity() {
         ComplaintRequestDTO dto = new ComplaintRequestDTO(
-                null,
+                "",
                 "Water Leakage",
                 "Delhi",
                 "Pipe broken near street",
                 "",
                 "Water",
-                Status.SUBMITTED
+                Status.SUBMITTED,
+                null
         );
         Complaint complaint = complaintMapper.toEntity(dto);
 
@@ -86,6 +87,7 @@ class ComplaintMapperTest {
     @Test
     void shouldHandleNullFieldsGracefully() {
         ComplaintRequestDTO dto = new ComplaintRequestDTO(
+                null,
                 null,
                 null,
                 null,
