@@ -48,6 +48,8 @@ class ComplaintServiceImplTest {
     @Mock
     private MultipartFile images;
 
+    private static final String CATEGORY_WATER = "Water";
+
     private ComplaintRequestDTO dto;
     private Complaint complaint;
     private Category category;
@@ -55,18 +57,18 @@ class ComplaintServiceImplTest {
     @BeforeEach
     void setUp() {
         dto = new ComplaintRequestDTO();
-        dto.setCategoryName("Water");
+        dto.setCategoryName(CATEGORY_WATER);
 
         complaint = new Complaint();
         category = new Category();
-        category.setName("Water");
+        category.setName(CATEGORY_WATER);
     }
 
     @Test
     void raiseComplaintSuccessWithImage() throws IOException {
         // Arrange
         when(complaintMapper.toEntity(dto)).thenReturn(complaint);
-        when(categoryRepository.findByName("Water")).thenReturn(category);
+        when(categoryRepository.findByName(CATEGORY_WATER)).thenReturn(category);
         when(util.generateId()).thenReturn("CMP123");
         when(cloudinaryServiceImpl.uploadFile(images)).thenReturn("http://image.url");
 
