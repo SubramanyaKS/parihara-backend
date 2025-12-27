@@ -9,13 +9,16 @@ import com.parihara.parihara.repository.CategoryRepository;
 import com.parihara.parihara.repository.ComplaintRepository;
 import com.parihara.parihara.service.ComplaintService;
 import com.parihara.parihara.service.FileStorageService;
+import com.parihara.parihara.util.AppConstant;
 import com.parihara.parihara.util.ComplaintUtil;
+import com.parihara.parihara.util.JWTUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -28,6 +31,7 @@ public class ComplaintServiceImpl implements ComplaintService {
     private final FileStorageService cloudinaryServiceImpl;
 
     private final ComplaintUtil util;
+    private final JWTUtil jwtUtil;
 
     @Override
     public List<Complaint> getAllComplaint() {
@@ -51,7 +55,6 @@ public class ComplaintServiceImpl implements ComplaintService {
 
         try {
             Complaint complaint = complaintMapper.toEntity(dto);
-            
             Category category = categoryRepository.findByName(dto.getCategoryName());
             if (category == null) {
                 log.warn("Category '{}' not found", dto.getCategoryName());

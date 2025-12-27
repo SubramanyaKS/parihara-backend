@@ -30,7 +30,6 @@ public class ComplaintController {
         List<Complaint> list = service.getAllComplaint();
         if (list != null) {
             return new ResponseEntity<>(list, HttpStatus.OK);
-
         }
         return new ResponseEntity<>(HttpStatus.NOT_FOUND);
     }

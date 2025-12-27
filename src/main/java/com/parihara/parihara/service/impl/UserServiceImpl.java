@@ -58,10 +58,12 @@ public class UserServiceImpl implements UserService {
     @Override
     public String authenticate(AuthRequestDTO authRequestDTO) {
         Authentication authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(authRequestDTO.getUserName(), authRequestDTO.getPassword()));
-        if (authentication.isAuthenticated())
-            return jwtUtil.generateToken(authRequestDTO.getUserName());
-        else
+        if (authentication.isAuthenticated()) {
+            Users user = repo.findByUserName(authRequestDTO.getUserName());
+            return jwtUtil.generateToken(authRequestDTO.getUserName(), user.getUserId());
+        } else {
             return AppConstant.LOGINFAILED;
+        }
     }
 
     @Override
