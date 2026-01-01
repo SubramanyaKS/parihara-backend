@@ -31,7 +31,6 @@ public class ComplaintServiceImpl implements ComplaintService {
     private final FileStorageService cloudinaryServiceImpl;
 
     private final ComplaintUtil util;
-    private final JWTUtil jwtUtil;
 
     @Override
     public List<Complaint> getAllComplaint() {
@@ -46,7 +45,11 @@ public class ComplaintServiceImpl implements ComplaintService {
 
     @Override
     public List<Complaint> getComplaintByUserId(String userId) {
-        return repo.findByUserId(userId);
+        List<Complaint> complaints = repo.findByUserId(userId);
+        if (complaints == null) {
+            throw new ComplaintExceptions("Complaint not found with id: " + userId);
+        }
+        return complaints;
     }
 
     @Override
