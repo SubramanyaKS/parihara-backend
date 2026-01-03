@@ -56,9 +56,12 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/api/v1/auth/users/login",
-                                "/api/v1/auth/users/register"
+                                "/api/v1/auth/users/register",
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html"
                         ).permitAll()
-                        .requestMatchers("/api/v1/auth/users/admin/all","/api/v1/category/admin/**").hasAuthority("ADMIN")
+                        .requestMatchers("/api/v1/auth/users/admin/all", "/api/v1/category/admin/**").hasAuthority("ADMIN")
                         .anyRequest().authenticated()
                 );
         http.addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
