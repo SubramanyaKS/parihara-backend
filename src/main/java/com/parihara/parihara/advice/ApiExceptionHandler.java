@@ -4,12 +4,9 @@ import com.parihara.parihara.dto.ApiErrorResponse;
 import com.parihara.parihara.exceptions.ComplaintExceptions;
 import com.parihara.parihara.exceptions.JwtAuthenticationExceptions;
 import com.parihara.parihara.exceptions.UserExceptions;
-import io.jsonwebtoken.ExpiredJwtException;
-import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 

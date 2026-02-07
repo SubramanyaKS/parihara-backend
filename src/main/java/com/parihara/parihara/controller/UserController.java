@@ -3,7 +3,6 @@ package com.parihara.parihara.controller;
 import com.parihara.parihara.dto.AuthRequestDTO;
 import com.parihara.parihara.dto.UserRequestDTO;
 import com.parihara.parihara.dto.UserResponseDTO;
-import com.parihara.parihara.model.Users;
 import com.parihara.parihara.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

@@ -1,10 +1,8 @@
 package com.parihara.parihara.controller;
 
 import com.parihara.parihara.dto.ComplaintRequestDTO;
-import com.parihara.parihara.dto.ComplaintResponseDTO;
 import com.parihara.parihara.model.Complaint;
 import com.parihara.parihara.service.ComplaintService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -20,7 +18,7 @@ public class ComplaintController {
 
     private final ComplaintService service;
 
-    @Autowired
+    
     public ComplaintController(ComplaintService service) {
         this.service = service;
     }

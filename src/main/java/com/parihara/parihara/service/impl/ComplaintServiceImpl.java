@@ -11,14 +11,12 @@ import com.parihara.parihara.service.ComplaintService;
 import com.parihara.parihara.service.FileStorageService;
 import com.parihara.parihara.util.AppConstant;
 import com.parihara.parihara.util.ComplaintUtil;
-import com.parihara.parihara.util.JWTUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
-import java.util.UUID;
 
 @Slf4j
 @Service
