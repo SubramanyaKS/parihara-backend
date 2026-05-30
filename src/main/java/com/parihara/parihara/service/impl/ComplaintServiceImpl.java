@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 
@@ -31,8 +32,8 @@ public class ComplaintServiceImpl implements ComplaintService {
     private final ComplaintUtil util;
 
     @Override
-    public List<Complaint> getAllComplaint() {
-        return repo.findAll();
+    public List<Complaint> getAllComplaint(Pageable pageable) {
+        return repo.findAll(pageable).getContent();
     }
 
     @Override
