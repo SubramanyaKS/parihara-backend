@@ -1,6 +1,7 @@
 package com.parihara.parihara.service.impl;
 
 import com.parihara.parihara.dto.ComplaintRequestDTO;
+import com.parihara.parihara.dto.PaginatedResponse;
 import com.parihara.parihara.exceptions.ComplaintExceptions;
 import com.parihara.parihara.mapper.ComplaintMapper;
 import com.parihara.parihara.model.Category;
@@ -16,6 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
 
 import java.util.List;
 
@@ -32,8 +34,18 @@ public class ComplaintServiceImpl implements ComplaintService {
     private final ComplaintUtil util;
 
     @Override
-    public List<Complaint> getAllComplaint(Pageable pageable) {
-        return repo.findAll(pageable).getContent();
+    public PaginatedResponse<Complaint> getAllComplaint(Pageable pageable) {
+        Page<Complaint> page = repo.findAll(pageable);
+        
+        return new PaginatedResponse<>(
+            page.getContent(),
+            page.getNumber() + 1,  // Convert 0-based to 1-based page number for response
+            page.getSize(),
+            page.getTotalElements(),
+            page.getTotalPages(),
+            page.hasNext(),
+            page.hasPrevious()
+        );
     }
 
     @Override

@@ -1,6 +1,7 @@
 package com.parihara.parihara.controller;
 
 import com.parihara.parihara.dto.ComplaintRequestDTO;
+import com.parihara.parihara.dto.PaginatedResponse;
 import com.parihara.parihara.model.Complaint;
 import com.parihara.parihara.service.ComplaintService;
 import org.springframework.data.domain.PageRequest;
@@ -28,16 +29,21 @@ public class ComplaintController {
 
     @PreAuthorize("ADMIN")
     @GetMapping("/all")
-    public ResponseEntity<List<Complaint>> getAllComplaint(@RequestParam(required = false, defaultValue = "1") int pageNo, @RequestParam(required = false, defaultValue = "5") int pageSize, @RequestParam(required = false, defaultValue = "title") String sortBy, @RequestParam(required = false, defaultValue = "ASC") String sortDir) {
+    public ResponseEntity<PaginatedResponse<Complaint>> getAllComplaint(@RequestParam(required = false, defaultValue = "1") int pageNo, @RequestParam(required = false, defaultValue = "5") int pageSize, @RequestParam(required = false, defaultValue = "title") String sortBy, @RequestParam(required = false, defaultValue = "ASC") String sortDir) {
         Sort sort = null;
         if (sortDir.equalsIgnoreCase("ASC")) {
             sort = Sort.by(sortBy).ascending();
         } else {
             sort = Sort.by(sortBy).descending();
         }
-        List<Complaint> list = service.getAllComplaint(PageRequest.of(pageNo, pageSize, sort));
-        if (list != null) {
-            return new ResponseEntity<>(list, HttpStatus.OK);
+        // Convert 1-based page number to 0-based for PageRequest
+        int zeroBasedPageNo = pageNo - 1;
+        if (zeroBasedPageNo < 0) {
+            zeroBasedPageNo = 0;
+        }
+        PaginatedResponse<Complaint> response = service.getAllComplaint(PageRequest.of(zeroBasedPageNo, pageSize, sort));
+        if (response != null && response.getContent() != null) {
+            return new ResponseEntity<>(response, HttpStatus.OK);
         }
         return new ResponseEntity<>(HttpStatus.NOT_FOUND);
     }

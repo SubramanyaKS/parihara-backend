@@ -1,6 +1,7 @@
 package com.parihara.parihara.service;
 
 import com.parihara.parihara.dto.ComplaintRequestDTO;
+import com.parihara.parihara.dto.PaginatedResponse;
 import com.parihara.parihara.model.Complaint;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -17,7 +18,7 @@ public interface ComplaintService {
 
     Complaint getComplaintById(String id);
 
-    List<Complaint> getAllComplaint(Pageable pageable);
+    PaginatedResponse<Complaint> getAllComplaint(Pageable pageable);
 
     String withdrawComplaint(String complaintId);
 }

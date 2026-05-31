@@ -1,16 +1,20 @@
 package com.parihara.parihara.controller;
 
 import com.parihara.parihara.dto.AuthRequestDTO;
+import com.parihara.parihara.dto.PaginatedResponse;
 import com.parihara.parihara.dto.UserRequestDTO;
 import com.parihara.parihara.dto.UserResponseDTO;
 import com.parihara.parihara.service.UserService;
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -22,9 +26,24 @@ public class UserController {
 
     private final UserService service;
 
+    @PreAuthorize("ADMIN")
     @GetMapping("/admin/all")
-    public ResponseEntity<List<UserResponseDTO>> getAllUsers() {
-        return new ResponseEntity<>(service.getAllUsers(), HttpStatus.OK);
+    public ResponseEntity<PaginatedResponse<UserResponseDTO>> getAllUsers(@RequestParam(required = false, defaultValue = "1") int pageNo, @RequestParam(required = false, defaultValue = "5") int pageSize, @RequestParam(required = false, defaultValue = "userName") String sortBy, @RequestParam(required = false, defaultValue = "ASC") String sortDir) {
+        Sort sort = null;
+        if (sortDir.equalsIgnoreCase("ASC")) {
+            sort = Sort.by(sortBy).ascending();
+        } else {
+            sort = Sort.by(sortBy).descending();
+        }
+        int zeroBasedPageNo = pageNo - 1;
+        if (zeroBasedPageNo < 0) {
+            zeroBasedPageNo = 0;
+        }
+        PaginatedResponse<UserResponseDTO> response = service.getAllUsers(PageRequest.of(zeroBasedPageNo, pageSize, sort));
+        if (response != null && response.getContent() != null) {
+            return new ResponseEntity<>(response, HttpStatus.OK);
+        }
+        return new ResponseEntity<>(HttpStatus.NOT_FOUND);
     }
 
     @GetMapping("/{id}")
