@@ -1,17 +1,18 @@
 package com.parihara.parihara.service;
 
 import com.parihara.parihara.dto.AuthRequestDTO;
+import com.parihara.parihara.dto.PaginatedResponse;
 import com.parihara.parihara.dto.UserRequestDTO;
 import com.parihara.parihara.dto.UserResponseDTO;
-import com.parihara.parihara.model.Users;
+
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
 import java.util.UUID;
 
 @Service
 public interface UserService {
-    List<UserResponseDTO> getAllUsers();
+    PaginatedResponse<UserResponseDTO> getAllUsers(Pageable pageable);
 
     UserResponseDTO getUserById(UUID id);
 

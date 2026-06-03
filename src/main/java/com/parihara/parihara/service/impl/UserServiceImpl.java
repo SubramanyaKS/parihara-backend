@@ -1,6 +1,7 @@
 package com.parihara.parihara.service.impl;
 
 import com.parihara.parihara.dto.AuthRequestDTO;
+import com.parihara.parihara.dto.PaginatedResponse;
 import com.parihara.parihara.dto.UserRequestDTO;
 import com.parihara.parihara.dto.UserResponseDTO;
 import com.parihara.parihara.exceptions.UserExceptions;
@@ -12,6 +13,10 @@ import com.parihara.parihara.util.AppConstant;
 import com.parihara.parihara.util.JWTUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.jaxb.SpringDataJaxb.PageRequestDto;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -34,11 +39,18 @@ public class UserServiceImpl implements UserService {
     private final PasswordEncoder passwordEncoder;
 
     @Override
-    public List<UserResponseDTO> getAllUsers() {
-        return repo.findAll()
-                .stream()
-                .map(userMapper::toDTO)
-                .toList();
+    public PaginatedResponse<UserResponseDTO> getAllUsers(Pageable pageable) {
+        Page<UserResponseDTO> page=repo.findAll(pageable)
+                .map(userMapper::toDTO);
+        return new PaginatedResponse<>(
+            page.getContent(),
+            page.getNumber() + 1,
+            page.getSize(),
+            page.getTotalElements(),
+            page.getTotalPages(),
+            page.hasNext(),
+            page.hasPrevious()
+        );
     }
 
     @Override

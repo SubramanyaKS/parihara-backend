@@ -3,13 +3,17 @@ package com.parihara.parihara.mapper;
 import com.parihara.parihara.dto.ComplaintRequestDTO;
 import com.parihara.parihara.dto.ComplaintResponseDTO;
 import com.parihara.parihara.enums.Status;
+import com.parihara.parihara.model.Category;
 import com.parihara.parihara.model.Complaint;
+import com.parihara.parihara.model.Users;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 
 import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.UUID;
 
 @DisplayName("Complaint Mapper Test")
 class ComplaintMapperTest {
@@ -23,43 +27,54 @@ class ComplaintMapperTest {
 
     @Test
     void shouldMapAllFieldsFromRequestDtoToEntity() {
+        UUID userId = UUID.randomUUID();
+        UUID categoryId = UUID.randomUUID();
         ComplaintRequestDTO dto = new ComplaintRequestDTO(
-                "",
                 "Water Leakage",
                 "Delhi",
                 "Pipe broken near street",
-                "",
-                "Water",
+                userId,
+                categoryId,
                 Status.SUBMITTED,
                 null
         );
-        Complaint complaint = complaintMapper.toEntity(dto);
+        
+        Users user = new Users();
+        user.setUserId(userId);
+        
+        Category category = new Category();
+        category.setName("Water");
+        
+        Complaint complaint = complaintMapper.toEntity(dto, user, category);
 
         assertNotNull(complaint);
         assertEquals(dto.getTitle(), complaint.getTitle());
         assertEquals(dto.getDescription(), complaint.getDescription());
         assertEquals(dto.getLocation(), complaint.getLocation());
         assertEquals(dto.getStatus(), complaint.getStatus());
-        assertEquals(dto.getUserId(), complaint.getUserId());
-        assertEquals(dto.getCategoryName(), complaint.getCategoryName());
+        assertEquals(user, complaint.getUser());
+        assertEquals(category, complaint.getCategory());
     }
 
     @Test
     void shouldThrowExceptionWhenRequestDtoIsNull() {
         NullPointerException exception =
                 assertThrows(NullPointerException.class,
-                        () -> complaintMapper.toEntity(null));
+                        () -> complaintMapper.toEntity(null, new Users(), new Category()));
 
         assertEquals("ComplaintRequestDTO must not be null", exception.getMessage());
     }
 
     @Test
     void shouldMapAllFieldsFromEntityToResponseDto() {
+        Category category = new Category();
+        category.setName("Road");
+        
         Complaint complaint = new Complaint();
-        complaint.setComplaintId("CI-1001");
+        complaint.setComplaintId(UUID.randomUUID());
         complaint.setTitle("Road Damage");
         complaint.setDescription("Large pothole near junction");
-        complaint.setCategoryName("Road");
+        complaint.setCategory(category);
         complaint.setImageUrl("image.png");
         complaint.setLocation("Mumbai");
 
@@ -69,7 +84,7 @@ class ComplaintMapperTest {
         assertEquals(complaint.getComplaintId(), responseDTO.getComplaintId());
         assertEquals(complaint.getTitle(), responseDTO.getTitle());
         assertEquals(complaint.getDescription(), responseDTO.getDescription());
-        assertEquals(complaint.getCategoryName(), responseDTO.getCategoryName());
+        assertEquals(category.getName(), responseDTO.getCategoryName());
         assertEquals(complaint.getImageUrl(), responseDTO.getImageUrl());
         assertEquals(complaint.getLocation(), responseDTO.getLocation());
     }
@@ -93,19 +108,20 @@ class ComplaintMapperTest {
                 null,
                 null,
                 null,
-                null,
                 null
         );
+        
+        Users user = new Users();
+        Category category = new Category();
 
-        Complaint complaint = complaintMapper.toEntity(dto);
+        Complaint complaint = complaintMapper.toEntity(dto, user, category);
 
         assertNotNull(complaint);
         assertNull(complaint.getTitle());
         assertNull(complaint.getDescription());
         assertNull(complaint.getLocation());
-        assertNull(complaint.getStatus());
-        assertNull(complaint.getUserId());
-        assertNull(complaint.getCategoryName());
+        assertEquals(user, complaint.getUser());
+        assertEquals(category, complaint.getCategory());
     }
 
 }

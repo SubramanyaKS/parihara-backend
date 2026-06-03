@@ -6,25 +6,34 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Builder
 @Entity
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 public class Complaint {
 
-    @Setter
     @Id
-    private String complaintId;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID complaintId;
     private String description;
     private String title;
 
     @Enumerated(EnumType.STRING)
+    @Builder.Default
     private Status status = Status.SUBMITTED;
     private String location;
-    private String userId;
-    private String categoryName;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false)
+    private Users user;
+    
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "category_id", nullable = false)
+    private Category category;
+    
     private String imageUrl;
     private LocalDateTime createdOn;
 

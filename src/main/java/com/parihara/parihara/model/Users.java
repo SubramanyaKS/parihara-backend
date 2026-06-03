@@ -24,8 +24,10 @@ public class Users {
     private String emailId;
     private String password;
     private String profileUrl;
+    @Builder.Default
     private Instant createdAt = Instant.now();
 
     @Enumerated(EnumType.STRING)
+    @Builder.Default
     private UserRole role = UserRole.USER;
 }
