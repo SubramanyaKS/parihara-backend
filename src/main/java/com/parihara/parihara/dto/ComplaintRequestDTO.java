@@ -3,22 +3,27 @@ package com.parihara.parihara.dto;
 import com.parihara.parihara.enums.Status;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class ComplaintRequestDTO {
-    private String complaintId;
+    // private String complaintId;
+    @NotBlank
     private String title;
     private String location;
+    @Size(min=10, max=1000)
     private String description;
-    private String userId;
-    private String categoryName;
+    private UUID userId;
+    private UUID categoryId;
     @Enumerated(EnumType.STRING)
     private Status status = Status.SUBMITTED;
     private LocalDateTime createdOn;

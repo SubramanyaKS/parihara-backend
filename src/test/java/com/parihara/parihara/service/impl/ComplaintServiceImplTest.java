@@ -5,13 +5,12 @@ import com.parihara.parihara.exceptions.ComplaintExceptions;
 import com.parihara.parihara.mapper.ComplaintMapper;
 import com.parihara.parihara.model.Category;
 import com.parihara.parihara.model.Complaint;
+import com.parihara.parihara.model.Users;
 import com.parihara.parihara.repository.CategoryRepository;
 import com.parihara.parihara.repository.ComplaintRepository;
 import com.parihara.parihara.util.ComplaintUtil;
-import com.parihara.parihara.util.JWTUtil;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -20,6 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -46,12 +46,21 @@ class ComplaintServiceImplTest {
     private ComplaintRequestDTO dto;
     private Complaint complaint;
     private Category category;
+    private Users user;
 
     @BeforeEach
     void setUp() {
+        UUID userId = UUID.randomUUID();
         dto = new ComplaintRequestDTO();
-        dto.setCategoryName(CATEGORY_WATER);
+        dto.setTitle("Water Leakage");
+        dto.setLocation("Delhi");
+        dto.setDescription("Pipe broken");
+        dto.setUserId(userId);
+        dto.setCategoryId(UUID.randomUUID());
 
+        user = new Users();
+        user.setUserId(userId);
+        
         complaint = new Complaint();
         category = new Category();
         category.setName(CATEGORY_WATER);
@@ -60,7 +69,7 @@ class ComplaintServiceImplTest {
     @Test
     void raiseComplaintSuccessWithImage() throws IOException {
 
-        when(complaintMapper.toEntity(dto)).thenReturn(complaint);
+        when(complaintMapper.toEntity(dto, user, category)).thenReturn(complaint);
         when(categoryRepository.findByName(CATEGORY_WATER)).thenReturn(category);
         when(util.generateId()).thenReturn("CMP123");
         when(cloudinaryServiceImpl.uploadFile(images))
@@ -75,7 +84,7 @@ class ComplaintServiceImplTest {
 
     @Test
     void raiseComplaintSuccessWithoutImage() throws IOException {
-        when(complaintMapper.toEntity(dto)).thenReturn(complaint);
+        when(complaintMapper.toEntity(dto, user, category)).thenReturn(complaint);
         when(categoryRepository.findByName("Water")).thenReturn(category);
         String result = complaintService.raiseComplaint(dto, null);
         assertEquals("Complaint Raised Successfully", result);
@@ -87,7 +96,7 @@ class ComplaintServiceImplTest {
 
     @Test
     void raiseComplaintCategoryNotFound() {
-        when(complaintMapper.toEntity(dto)).thenReturn(complaint);
+        when(complaintMapper.toEntity(dto, user, category)).thenReturn(complaint);
         when(categoryRepository.findByName("Water")).thenReturn(null);
         ComplaintExceptions exception = assertThrows(
                 ComplaintExceptions.class,
@@ -100,7 +109,7 @@ class ComplaintServiceImplTest {
 
     @Test
     void raiseComplaintUnexpectedException() {
-        when(complaintMapper.toEntity(dto)).thenThrow(new RuntimeException("DB error"));
+        when(complaintMapper.toEntity(dto, user, category)).thenThrow(new RuntimeException("DB error"));
         ComplaintExceptions exception = assertThrows(
                 ComplaintExceptions.class,
                 () -> complaintService.raiseComplaint(dto, images)

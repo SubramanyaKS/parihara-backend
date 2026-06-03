@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @CrossOrigin
@@ -32,7 +33,7 @@ public class CategoryController {
     }
 
     @DeleteMapping("/admin/{categoryId}")
-    public ResponseEntity<String> deleteCategory(@PathVariable Long categoryId) {
+    public ResponseEntity<String> deleteCategory(@PathVariable UUID categoryId) {
         String response = categoryService.deleteCategory(categoryId);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }

@@ -4,6 +4,9 @@ import com.parihara.parihara.dto.ComplaintRequestDTO;
 import com.parihara.parihara.dto.PaginatedResponse;
 import com.parihara.parihara.model.Complaint;
 import com.parihara.parihara.service.ComplaintService;
+
+import jakarta.validation.Valid;
+
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -14,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @CrossOrigin
@@ -49,14 +53,14 @@ public class ComplaintController {
     }
 
     @GetMapping("/{complaintId}")
-    public ResponseEntity<Complaint> getComplaintById(@PathVariable String complaintId) {
+    public ResponseEntity<Complaint> getComplaintById(@Valid @PathVariable UUID complaintId) {
         Complaint complaint = service.getComplaintById(complaintId);
         return new ResponseEntity<>(complaint, HttpStatus.OK);
 
     }
 
     @GetMapping("/user/{userId}")
-    public ResponseEntity<List<Complaint>> getComplaintByUserId(@PathVariable String userId) {
+    public ResponseEntity<List<Complaint>> getComplaintByUserId(@PathVariable UUID userId) {
         List<Complaint> complaint = service.getComplaintByUserId(userId);
         if (complaint != null) {
             return new ResponseEntity<>(complaint, HttpStatus.OK);
@@ -69,7 +73,7 @@ public class ComplaintController {
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE
     )
     public ResponseEntity<String> raiseComplaint(
-            @RequestPart("complaint") ComplaintRequestDTO complaint,
+            @Valid @RequestPart("complaint") ComplaintRequestDTO complaint,
             @RequestPart(value = "images", required = false) MultipartFile images
     ) {
         String response = service.raiseComplaint(complaint, images);
@@ -77,7 +81,7 @@ public class ComplaintController {
     }
 
     @DeleteMapping("/{complaintId}")
-    public ResponseEntity<String> withdrawComplaint(@PathVariable String complaintId) {
+    public ResponseEntity<String> withdrawComplaint(@PathVariable UUID complaintId) {
         String response = service.withdrawComplaint(complaintId);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }

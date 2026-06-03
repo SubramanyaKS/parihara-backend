@@ -11,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -43,7 +44,7 @@ public class CategoryServiceImpl implements CategoryService {
     }
 
     @Override
-    public String deleteCategory(Long categoryId) {
+    public String deleteCategory(UUID categoryId) {
         if (!categoryRepository.existsById(categoryId)) {
             log.error("Category not found with categoryId={}", categoryId);
             throw new ComplaintExceptions("Category not found with id: " + categoryId);

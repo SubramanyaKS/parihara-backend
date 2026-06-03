@@ -8,17 +8,18 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.data.domain.Pageable;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public interface ComplaintService {
 
     String raiseComplaint(ComplaintRequestDTO dto, MultipartFile images);
 
-    List<Complaint> getComplaintByUserId(String userId);
+    List<Complaint> getComplaintByUserId(UUID userId);
 
-    Complaint getComplaintById(String id);
+    Complaint getComplaintById(UUID id);
 
     PaginatedResponse<Complaint> getAllComplaint(Pageable pageable);
 
-    String withdrawComplaint(String complaintId);
+    String withdrawComplaint(UUID complaintId);
 }

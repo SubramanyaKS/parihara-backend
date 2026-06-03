@@ -1,5 +1,7 @@
 package com.parihara.parihara.dto;
 
+import java.util.UUID;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -8,7 +10,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ComplaintResponseDTO {
-    private String complaintId;
+    private UUID complaintId;
     private String title;
     private String location;
     private String description;
