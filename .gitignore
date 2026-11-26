@@ -33,6 +33,3 @@ build/
 .vscode/
 .env
 logs/
-Dockerfile
-application.yml
-application-prod.yml

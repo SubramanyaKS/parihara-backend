@@ -34,6 +34,22 @@ class UserMapperTest {
         assertEquals(users.getUserName(), userRequestDTO.getUserName());
         assertEquals(users.getEmailId(), userRequestDTO.getEmailId());
         assertEquals(users.getPhoneNumber(), userRequestDTO.getPhoneNumber());
+        assertEquals(UserRole.USER, users.getRole());
+    }
+
+    @Test
+    void shouldAlwaysAssignUserRoleRegardlessOfRequestRole() {
+        UserRequestDTO userRequestDTO = new UserRequestDTO(
+                null,
+                "Attacker",
+                "9876543211",
+                "attacker@gmail.com",
+                "Secret@123",
+                UserRole.ADMIN
+        );
+
+        Users users = userMapper.toEntity(userRequestDTO);
+        assertEquals(UserRole.USER, users.getRole());
     }
 
     @Test

@@ -21,20 +21,20 @@ public class CategoryController {
     }
 
     @PostMapping("/admin/add")
-    public ResponseEntity<String> addCategory(@RequestBody Category category) {
+    public ResponseEntity<java.util.Map<String, String>> addCategory(@RequestBody Category category) {
         String response = categoryService.addCategory(category);
-        return new ResponseEntity<>(response, HttpStatus.CREATED);
+        return ResponseEntity.status(HttpStatus.CREATED).body(java.util.Map.of("message", response));
     }
 
     @GetMapping("/all")
     public ResponseEntity<List<Category>> getAllCategory() {
         List<Category> categories = categoryService.getAllCategory();
-        return new ResponseEntity<>(categories, HttpStatus.OK);
+        return ResponseEntity.ok(categories);
     }
 
     @DeleteMapping("/admin/{categoryId}")
-    public ResponseEntity<String> deleteCategory(@PathVariable UUID categoryId) {
+    public ResponseEntity<java.util.Map<String, String>> deleteCategory(@PathVariable UUID categoryId) {
         String response = categoryService.deleteCategory(categoryId);
-        return new ResponseEntity<>(response, HttpStatus.OK);
+        return ResponseEntity.ok(java.util.Map.of("message", response));
     }
 }

@@ -12,6 +12,18 @@ import java.util.List;
 public class AuthenticatedUser implements UserDetails {
     private final Users users;
 
+    public Users getUser() {
+        return users;
+    }
+
+    public java.util.UUID getUserId() {
+        return users.getUserId();
+    }
+
+    public com.parihara.parihara.enums.UserRole getRole() {
+        return users.getRole();
+    }
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of(new SimpleGrantedAuthority(users.getRole().name()));

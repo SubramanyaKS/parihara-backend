@@ -1,6 +1,7 @@
 package com.parihara.parihara.service.impl;
 
 import com.parihara.parihara.dto.ComplaintRequestDTO;
+import com.parihara.parihara.dto.ComplaintResponseDTO;
 import com.parihara.parihara.exceptions.ComplaintExceptions;
 import com.parihara.parihara.mapper.ComplaintMapper;
 import com.parihara.parihara.model.Category;
@@ -8,7 +9,8 @@ import com.parihara.parihara.model.Complaint;
 import com.parihara.parihara.model.Users;
 import com.parihara.parihara.repository.CategoryRepository;
 import com.parihara.parihara.repository.ComplaintRepository;
-import com.parihara.parihara.util.ComplaintUtil;
+import com.parihara.parihara.repository.UserRepository;
+import com.parihara.parihara.service.FileStorageService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -16,9 +18,13 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -29,78 +35,109 @@ import static org.mockito.Mockito.*;
 class ComplaintServiceImplTest {
 
     private static final String CATEGORY_WATER = "Water";
+
     @InjectMocks
     private ComplaintServiceImpl complaintService;
     @Mock
     private ComplaintRepository repo;
     @Mock
-    private ComplaintUtil util;
+    private UserRepository userRepository;
     @Mock
     private CategoryRepository categoryRepository;
     @Mock
     private ComplaintMapper complaintMapper;
     @Mock
-    private CloudinaryServiceImpl cloudinaryServiceImpl;
+    private FileStorageService fileStorageService;
     @Mock
     private MultipartFile images;
+
+    private UUID userId;
+    private UUID categoryId;
+    private UUID complaintId;
     private ComplaintRequestDTO dto;
     private Complaint complaint;
+    private ComplaintResponseDTO responseDTO;
     private Category category;
     private Users user;
 
     @BeforeEach
     void setUp() {
-        UUID userId = UUID.randomUUID();
+        userId = UUID.randomUUID();
+        categoryId = UUID.randomUUID();
+        complaintId = UUID.randomUUID();
+
         dto = new ComplaintRequestDTO();
         dto.setTitle("Water Leakage");
         dto.setLocation("Delhi");
-        dto.setDescription("Pipe broken");
-        dto.setUserId(userId);
-        dto.setCategoryId(UUID.randomUUID());
+        dto.setDescription("Pipe broken near main road");
+        dto.setCategoryId(categoryId);
 
         user = new Users();
         user.setUserId(userId);
-        
-        complaint = new Complaint();
+        user.setUserName("citizen1");
+
         category = new Category();
+        category.setCategoryId(categoryId);
         category.setName(CATEGORY_WATER);
+
+        complaint = new Complaint();
+        complaint.setComplaintId(complaintId);
+        complaint.setTitle(dto.getTitle());
+        complaint.setUser(user);
+        complaint.setCategory(category);
+
+        responseDTO = ComplaintResponseDTO.builder()
+                .complaintId(complaintId)
+                .title(dto.getTitle())
+                .categoryName(CATEGORY_WATER)
+                .userId(userId)
+                .build();
     }
 
     @Test
     void raiseComplaintSuccessWithImage() throws IOException {
-
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(categoryRepository.findById(categoryId)).thenReturn(Optional.of(category));
         when(complaintMapper.toEntity(dto, user, category)).thenReturn(complaint);
-        when(categoryRepository.findByName(CATEGORY_WATER)).thenReturn(category);
-        when(util.generateId()).thenReturn("CMP123");
-        when(cloudinaryServiceImpl.uploadFile(images))
-                .thenReturn("http://image.url");
-        String result = complaintService.raiseComplaint(dto, images);
-        assertEquals("Complaint Raised Successfully", result);
-        assertNotNull(complaint.getComplaintId());
-        assertEquals("http://image.url", complaint.getImageUrl());
+        when(images.isEmpty()).thenReturn(false);
+        when(images.getContentType()).thenReturn("image/jpeg");
+        when(fileStorageService.uploadFile(images)).thenReturn("https://image.url/photo.jpg");
+        when(repo.save(complaint)).thenReturn(complaint);
+        when(complaintMapper.toDTO(complaint)).thenReturn(responseDTO);
+
+        ComplaintResponseDTO result = complaintService.raiseComplaint(dto, images, userId);
+
+        assertNotNull(result);
+        assertEquals(complaintId, result.getComplaintId());
+        assertEquals("https://image.url/photo.jpg", complaint.getImageUrl());
         verify(repo).save(complaint);
-        verify(cloudinaryServiceImpl).uploadFile(images);
+        verify(fileStorageService).uploadFile(images);
     }
 
     @Test
     void raiseComplaintSuccessWithoutImage() throws IOException {
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(categoryRepository.findById(categoryId)).thenReturn(Optional.of(category));
         when(complaintMapper.toEntity(dto, user, category)).thenReturn(complaint);
-        when(categoryRepository.findByName("Water")).thenReturn(category);
-        String result = complaintService.raiseComplaint(dto, null);
-        assertEquals("Complaint Raised Successfully", result);
-        assertNull(complaint.getComplaintId());
+        when(repo.save(complaint)).thenReturn(complaint);
+        when(complaintMapper.toDTO(complaint)).thenReturn(responseDTO);
+
+        ComplaintResponseDTO result = complaintService.raiseComplaint(dto, null, userId);
+
+        assertNotNull(result);
         assertNull(complaint.getImageUrl());
         verify(repo).save(complaint);
-        verify(cloudinaryServiceImpl, never()).uploadFile(any());
+        verify(fileStorageService, never()).uploadFile(any());
     }
 
     @Test
     void raiseComplaintCategoryNotFound() {
-        when(complaintMapper.toEntity(dto, user, category)).thenReturn(complaint);
-        when(categoryRepository.findByName("Water")).thenReturn(null);
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(categoryRepository.findById(categoryId)).thenReturn(Optional.empty());
+
         ComplaintExceptions exception = assertThrows(
                 ComplaintExceptions.class,
-                () -> complaintService.raiseComplaint(dto, images)
+                () -> complaintService.raiseComplaint(dto, images, userId)
         );
 
         assertEquals("Category not found", exception.getMessage());
@@ -108,15 +145,24 @@ class ComplaintServiceImplTest {
     }
 
     @Test
-    void raiseComplaintUnexpectedException() {
-        when(complaintMapper.toEntity(dto, user, category)).thenThrow(new RuntimeException("DB error"));
-        ComplaintExceptions exception = assertThrows(
-                ComplaintExceptions.class,
-                () -> complaintService.raiseComplaint(dto, images)
-        );
+    void getComplaintByUserIdReturnsEmptyListWhenNoneFound() {
+        when(repo.findByUser_UserId(userId)).thenReturn(Collections.emptyList());
 
-        assertEquals("Something went wrong", exception.getMessage());
+        List<ComplaintResponseDTO> result = complaintService.getComplaintByUserId(userId);
+
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
     }
 
+    @Test
+    void withdrawComplaintDeniesOtherUser() {
+        UUID otherUserId = UUID.randomUUID();
+        when(repo.findById(complaintId)).thenReturn(Optional.of(complaint));
 
+        assertThrows(
+                AccessDeniedException.class,
+                () -> complaintService.withdrawComplaint(complaintId.toString(), otherUserId, false)
+        );
+        verify(repo, never()).delete(any());
+    }
 }

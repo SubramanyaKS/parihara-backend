@@ -1,6 +1,7 @@
 package com.parihara.parihara.service.impl;
 
 import com.parihara.parihara.dto.AuthRequestDTO;
+import com.parihara.parihara.dto.AuthResponseDTO;
 import com.parihara.parihara.dto.PaginatedResponse;
 import com.parihara.parihara.dto.UserRequestDTO;
 import com.parihara.parihara.dto.UserResponseDTO;
@@ -16,16 +17,14 @@ import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.jaxb.SpringDataJaxb.PageRequestDto;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -40,22 +39,22 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public PaginatedResponse<UserResponseDTO> getAllUsers(Pageable pageable) {
-        Page<UserResponseDTO> page=repo.findAll(pageable)
+        Page<UserResponseDTO> page = repo.findAll(pageable)
                 .map(userMapper::toDTO);
         return new PaginatedResponse<>(
-            page.getContent(),
-            page.getNumber() + 1,
-            page.getSize(),
-            page.getTotalElements(),
-            page.getTotalPages(),
-            page.hasNext(),
-            page.hasPrevious()
+                page.getContent(),
+                page.getNumber() + 1,
+                page.getSize(),
+                page.getTotalElements(),
+                page.getTotalPages(),
+                page.hasNext(),
+                page.hasPrevious()
         );
     }
 
     @Override
     public UserResponseDTO getUserById(UUID id) {
-        Users user = repo.findById(id).orElseThrow(() -> new UserExceptions("User not found " + id));
+        Users user = repo.findById(id).orElseThrow(() -> new UserExceptions("User not found: " + id));
         return userMapper.toDTO(user);
     }
 
@@ -68,33 +67,39 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public String authenticate(AuthRequestDTO authRequestDTO) {
-        Authentication authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(authRequestDTO.getUserName(), authRequestDTO.getPassword()));
-        if (authentication.isAuthenticated()) {
-            Users user = repo.findByUserName(authRequestDTO.getUserName());
-            return jwtUtil.generateToken(authRequestDTO.getUserName(), user.getUserId());
-        } else {
-            return AppConstant.LOGINFAILED;
+    public AuthResponseDTO authenticate(AuthRequestDTO authRequestDTO) {
+        Authentication authentication = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(authRequestDTO.getUserName(), authRequestDTO.getPassword())
+        );
+        if (!authentication.isAuthenticated()) {
+            throw new BadCredentialsException(AppConstant.LOGINFAILED);
         }
+        Users user = repo.findByUserName(authRequestDTO.getUserName());
+        String token = jwtUtil.generateToken(user.getUserName(), user.getUserId());
+        return AuthResponseDTO.builder()
+                .token(token)
+                .expiresInMs(jwtUtil.getExpirationMs())
+                .user(userMapper.toDTO(user))
+                .build();
     }
 
     @Override
-    public String addUser(UserRequestDTO userRequestDTO) {
-        try {
-            Users user1 = repo.findByPhoneNumber(userRequestDTO.getPhoneNumber());
-            if (user1 != null) {
-                log.error(AppConstant.USERALREADYEXIST);
-                throw new UserExceptions(AppConstant.USERALREADYEXIST);
-            }
-            Users user = userMapper.toEntity(userRequestDTO);
-            user.setPassword(passwordEncoder.encode(userRequestDTO.getPassword()));
-            repo.save(user);
-            log.debug(AppConstant.ADDUSERSUCCESS);
-            return AppConstant.ADDUSERSUCCESS;
-
-        } catch (Exception e) {
-            log.error(String.valueOf(e));
-            throw new UserExceptions("Something went wrong", e);
+    public UserResponseDTO addUser(UserRequestDTO userRequestDTO) {
+        if (repo.existsByPhoneNumber(userRequestDTO.getPhoneNumber())) {
+            log.warn(AppConstant.USERALREADYEXIST);
+            throw new UserExceptions(AppConstant.USERALREADYEXIST);
         }
+        if (repo.existsByEmailId(userRequestDTO.getEmailId())) {
+            throw new UserExceptions("User with this email already exists");
+        }
+        if (repo.existsByUserName(userRequestDTO.getUserName())) {
+            throw new UserExceptions("Username already exists");
+        }
+
+        Users user = userMapper.toEntity(userRequestDTO);
+        user.setPassword(passwordEncoder.encode(userRequestDTO.getPassword()));
+        Users saved = repo.save(user);
+        log.debug(AppConstant.ADDUSERSUCCESS);
+        return userMapper.toDTO(saved);
     }
 }

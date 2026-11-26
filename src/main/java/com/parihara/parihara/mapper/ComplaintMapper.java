@@ -2,6 +2,8 @@ package com.parihara.parihara.mapper;
 
 import com.parihara.parihara.dto.ComplaintRequestDTO;
 import com.parihara.parihara.dto.ComplaintResponseDTO;
+import com.parihara.parihara.enums.Severity;
+import com.parihara.parihara.enums.Status;
 import com.parihara.parihara.model.Category;
 import com.parihara.parihara.model.Complaint;
 import com.parihara.parihara.model.Users;
@@ -9,36 +11,48 @@ import com.parihara.parihara.model.Users;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.Objects;
 
 @Slf4j
 @Service
 public class ComplaintMapper {
-    public Complaint toEntity(ComplaintRequestDTO dto,Users user,
+    public Complaint toEntity(ComplaintRequestDTO dto, Users user,
         Category category) {
         Objects.requireNonNull(dto, "ComplaintRequestDTO must not be null");
         Complaint complaint = new Complaint();
         complaint.setTitle(dto.getTitle());
         complaint.setDescription(dto.getDescription());
         complaint.setLocation(dto.getLocation());
-        complaint.setStatus(dto.getStatus());
+        complaint.setStatus(dto.getStatus() != null ? dto.getStatus() : Status.SUBMITTED);
+        complaint.setSeverity(dto.getSeverity() != null ? dto.getSeverity() : Severity.LOW);
         complaint.setUser(user);
         complaint.setCategory(category);
-        complaint.setCreatedOn(LocalDateTime.now());
         return complaint;
-
     }
 
     public ComplaintResponseDTO toDTO(Complaint complaint) {
         Objects.requireNonNull(complaint, "Complaint must not be null");
-        ComplaintResponseDTO complaintResponseDTO = new ComplaintResponseDTO();
-        complaintResponseDTO.setComplaintId(complaint.getComplaintId());
-        complaintResponseDTO.setCategoryName(complaint.getCategory().getName());
-        complaintResponseDTO.setTitle(complaint.getTitle());
-        complaintResponseDTO.setDescription(complaint.getDescription());
-        complaintResponseDTO.setImageUrl(complaint.getImageUrl());
-        complaintResponseDTO.setLocation(complaint.getLocation());
-        return complaintResponseDTO;
+        ComplaintResponseDTO dto = new ComplaintResponseDTO();
+        dto.setComplaintId(complaint.getComplaintId());
+        dto.setTitle(complaint.getTitle());
+        dto.setDescription(complaint.getDescription());
+        dto.setLocation(complaint.getLocation());
+        dto.setStatus(complaint.getStatus());
+        dto.setSeverity(complaint.getSeverity());
+        if (complaint.getCategory() != null) {
+            dto.setCategoryId(complaint.getCategory().getCategoryId());
+            dto.setCategoryName(complaint.getCategory().getName());
+        }
+        if (complaint.getUser() != null) {
+            dto.setUserId(complaint.getUser().getUserId());
+            dto.setUserName(complaint.getUser().getUserName());
+        }
+        dto.setUpvoteCount(complaint.getUpvoteCount());
+        dto.setImageUrl(complaint.getImageUrl());
+        dto.setCreatedAt(complaint.getCreatedAt());
+        dto.setUpdatedAt(complaint.getUpdatedAt());
+        dto.setSlaDeadline(complaint.getSlaDeadline());
+        dto.setResolvedAt(complaint.getResolvedAt());
+        return dto;
     }
 }

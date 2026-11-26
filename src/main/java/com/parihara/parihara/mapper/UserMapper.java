@@ -16,7 +16,7 @@ public class UserMapper {
         Users user = new Users();
         user.setUserName(dto.getUserName());
         user.setPhoneNumber(dto.getPhoneNumber());
-        user.setRole(dto.getRole());
+        user.setRole(com.parihara.parihara.enums.UserRole.USER);
         user.setEmailId(dto.getEmailId());
         return user;
     }

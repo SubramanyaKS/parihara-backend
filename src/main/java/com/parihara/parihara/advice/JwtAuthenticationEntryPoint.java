@@ -3,35 +3,44 @@ package com.parihara.parihara.advice;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.parihara.parihara.dto.ApiErrorResponse;
-import io.jsonwebtoken.io.IOException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.stereotype.Component;
 
+import java.io.IOException;
+
 @Component
+@RequiredArgsConstructor
 public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
+
+    private final ObjectMapper objectMapper;
 
     @Override
     public void commence(
             HttpServletRequest request,
             HttpServletResponse response,
             AuthenticationException authException
-    ) throws IOException, java.io.IOException {
+    ) throws IOException {
 
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.setContentType("application/json");
 
+        Object jwtError = request.getAttribute("jwt_error");
+        String message = jwtError != null
+                ? jwtError.toString()
+                : "Authentication required. Please provide a valid Bearer token.";
+
         ApiErrorResponse error = new ApiErrorResponse(
                 401,
                 "Unauthorized",
-                "JWT token has expired. Please login again.",
+                message,
                 request.getRequestURI()
         );
 
-        ObjectMapper mapper = new ObjectMapper();
-        response.getWriter().write(mapper.writeValueAsString(error));
+        objectMapper.writeValue(response.getWriter(), error);
     }
 }
 
