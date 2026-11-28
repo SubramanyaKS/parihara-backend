@@ -9,6 +9,7 @@ import com.parihara.parihara.exceptions.UserExceptions;
 import com.parihara.parihara.mapper.UserMapper;
 import com.parihara.parihara.model.Users;
 import com.parihara.parihara.repository.UserRepository;
+import com.parihara.parihara.service.RefreshTokenService;
 import com.parihara.parihara.service.UserService;
 import com.parihara.parihara.util.AppConstant;
 import com.parihara.parihara.util.JWTUtil;
@@ -36,6 +37,7 @@ public class UserServiceImpl implements UserService {
     private final AuthenticationManager authenticationManager;
     private final JWTUtil jwtUtil;
     private final PasswordEncoder passwordEncoder;
+    private final RefreshTokenService refreshTokenService;
 
     @Override
     public PaginatedResponse<UserResponseDTO> getAllUsers(Pageable pageable) {
@@ -76,11 +78,38 @@ public class UserServiceImpl implements UserService {
         }
         Users user = repo.findByUserName(authRequestDTO.getUserName());
         String token = jwtUtil.generateToken(user.getUserName(), user.getUserId());
+        String refreshToken = refreshTokenService.createRefreshToken(user);
         return AuthResponseDTO.builder()
                 .token(token)
+                .refreshToken(refreshToken)
                 .expiresInMs(jwtUtil.getExpirationMs())
+                .refreshExpiresInMs(refreshTokenService.getRefreshExpirationMs())
                 .user(userMapper.toDTO(user))
                 .build();
+    }
+
+    @Override
+    public AuthResponseDTO refreshToken(String refreshToken) {
+        RefreshTokenService.RotationResult rotated = refreshTokenService.rotateRefreshToken(refreshToken);
+        Users user = rotated.user();
+        String newAccessToken = jwtUtil.generateToken(user.getUserName(), user.getUserId());
+        return AuthResponseDTO.builder()
+                .token(newAccessToken)
+                .refreshToken(rotated.newRawRefreshToken())
+                .expiresInMs(jwtUtil.getExpirationMs())
+                .refreshExpiresInMs(refreshTokenService.getRefreshExpirationMs())
+                .user(userMapper.toDTO(user))
+                .build();
+    }
+
+    @Override
+    public void logout(String refreshToken) {
+        refreshTokenService.revokeToken(refreshToken);
+    }
+
+    @Override
+    public void logoutAll(UUID userId) {
+        refreshTokenService.revokeAllForUser(userId);
     }
 
     @Override

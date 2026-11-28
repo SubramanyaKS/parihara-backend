@@ -3,6 +3,7 @@ package com.parihara.parihara.controller;
 import com.parihara.parihara.dto.AuthRequestDTO;
 import com.parihara.parihara.dto.AuthResponseDTO;
 import com.parihara.parihara.dto.PaginatedResponse;
+import com.parihara.parihara.dto.RefreshTokenRequestDTO;
 import com.parihara.parihara.dto.UserRequestDTO;
 import com.parihara.parihara.dto.UserResponseDTO;
 import com.parihara.parihara.enums.UserRole;
@@ -77,6 +78,24 @@ public class UserController {
     public ResponseEntity<AuthResponseDTO> login(@Valid @RequestBody AuthRequestDTO authRequestDTO) {
         AuthResponseDTO authResponse = service.authenticate(authRequestDTO);
         return ResponseEntity.ok(authResponse);
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<AuthResponseDTO> refresh(@Valid @RequestBody RefreshTokenRequestDTO request) {
+        AuthResponseDTO authResponse = service.refreshToken(request.getRefreshToken());
+        return ResponseEntity.ok(authResponse);
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Map<String, String>> logout(@Valid @RequestBody RefreshTokenRequestDTO request) {
+        service.logout(request.getRefreshToken());
+        return ResponseEntity.ok(Map.of("message", "Logged out successfully"));
+    }
+
+    @PostMapping("/logout-all")
+    public ResponseEntity<Map<String, String>> logoutAll(@AuthenticationPrincipal AuthenticatedUser currentUser) {
+        service.logoutAll(currentUser.getUserId());
+        return ResponseEntity.ok(Map.of("message", "Logged out from all devices successfully"));
     }
 
     private void enforceSelfOrAdmin(UUID targetUserId, AuthenticatedUser currentUser) {

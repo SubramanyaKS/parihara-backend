@@ -2,7 +2,9 @@ package com.parihara.parihara.controller;
 
 import com.parihara.parihara.dto.ComplaintRequestDTO;
 import com.parihara.parihara.dto.ComplaintResponseDTO;
+import com.parihara.parihara.dto.ComplaintStatusUpdateDTO;
 import com.parihara.parihara.dto.PaginatedResponse;
+import com.parihara.parihara.dto.UpvoteResponseDTO;
 import com.parihara.parihara.enums.UserRole;
 import com.parihara.parihara.model.AuthenticatedUser;
 import com.parihara.parihara.service.ComplaintService;
@@ -81,6 +83,21 @@ public class ComplaintController {
     ) {
         ComplaintResponseDTO created = service.raiseComplaint(complaint, images, currentUser.getUserId());
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    @PreAuthorize("hasAnyAuthority('ADMIN', 'OFFICER')")
+    @PatchMapping("/{complaintId}/status")
+    public ResponseEntity<ComplaintResponseDTO> updateComplaintStatus(
+            @PathVariable String complaintId,
+            @Valid @RequestBody ComplaintStatusUpdateDTO statusUpdateDTO) {
+        return ResponseEntity.ok(service.updateComplaintStatus(complaintId, statusUpdateDTO.getStatus()));
+    }
+
+    @PostMapping("/{complaintId}/upvote")
+    public ResponseEntity<UpvoteResponseDTO> toggleUpvote(
+            @PathVariable String complaintId,
+            @AuthenticationPrincipal AuthenticatedUser currentUser) {
+        return ResponseEntity.ok(service.toggleUpvote(complaintId, currentUser.getUserId()));
     }
 
     @DeleteMapping("/{complaintId}")

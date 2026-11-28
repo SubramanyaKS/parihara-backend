@@ -19,4 +19,10 @@ public interface UserService {
     UserResponseDTO addUser(UserRequestDTO userRequestDTO);
 
     AuthResponseDTO authenticate(AuthRequestDTO authRequestDTO);
+
+    AuthResponseDTO refreshToken(String refreshToken);
+
+    void logout(String refreshToken);
+
+    void logoutAll(UUID userId);
 }

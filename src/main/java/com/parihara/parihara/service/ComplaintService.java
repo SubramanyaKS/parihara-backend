@@ -3,6 +3,8 @@ package com.parihara.parihara.service;
 import com.parihara.parihara.dto.ComplaintRequestDTO;
 import com.parihara.parihara.dto.ComplaintResponseDTO;
 import com.parihara.parihara.dto.PaginatedResponse;
+import com.parihara.parihara.dto.UpvoteResponseDTO;
+import com.parihara.parihara.enums.Status;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -18,6 +20,10 @@ public interface ComplaintService {
     ComplaintResponseDTO getComplaintById(String id);
 
     PaginatedResponse<ComplaintResponseDTO> getAllComplaint(Pageable pageable);
+
+    ComplaintResponseDTO updateComplaintStatus(String complaintId, Status newStatus);
+
+    UpvoteResponseDTO toggleUpvote(String complaintId, UUID authenticatedUserId);
 
     String withdrawComplaint(String complaintId, UUID authenticatedUserId, boolean isAdmin);
 }

@@ -3,13 +3,17 @@ package com.parihara.parihara.service.impl;
 import com.parihara.parihara.dto.ComplaintRequestDTO;
 import com.parihara.parihara.dto.ComplaintResponseDTO;
 import com.parihara.parihara.dto.PaginatedResponse;
+import com.parihara.parihara.dto.UpvoteResponseDTO;
+import com.parihara.parihara.enums.Status;
 import com.parihara.parihara.exceptions.ComplaintExceptions;
 import com.parihara.parihara.mapper.ComplaintMapper;
 import com.parihara.parihara.model.Category;
 import com.parihara.parihara.model.Complaint;
+import com.parihara.parihara.model.ComplaintUpvote;
 import com.parihara.parihara.model.Users;
 import com.parihara.parihara.repository.CategoryRepository;
 import com.parihara.parihara.repository.ComplaintRepository;
+import com.parihara.parihara.repository.ComplaintUpvoteRepository;
 import com.parihara.parihara.repository.UserRepository;
 import com.parihara.parihara.service.ComplaintService;
 import com.parihara.parihara.service.FileStorageService;
@@ -24,8 +28,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Slf4j
@@ -33,6 +39,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ComplaintServiceImpl implements ComplaintService {
     private final ComplaintRepository repo;
+    private final ComplaintUpvoteRepository upvoteRepository;
     private final ComplaintMapper complaintMapper;
     private final UserRepository userRepository;
     private final CategoryRepository categoryRepository;
@@ -106,6 +113,57 @@ public class ComplaintServiceImpl implements ComplaintService {
         Complaint saved = repo.save(complaint);
         log.info("Complaint raised successfully complaintId={}", saved.getComplaintId());
         return complaintMapper.toDTO(saved);
+    }
+
+    @Override
+    @Transactional
+    public ComplaintResponseDTO updateComplaintStatus(String complaintId, Status newStatus) {
+        UUID parsedComplaintId = parseUuid(complaintId, "Complaint id");
+        Complaint complaint = repo.findById(parsedComplaintId)
+                .orElseThrow(() -> new ComplaintExceptions("Complaint not found with id: " + complaintId));
+
+        complaint.setStatus(newStatus);
+        complaint.setResolvedAt(newStatus == Status.RESOLVED ? LocalDateTime.now() : null);
+        Complaint saved = repo.save(complaint);
+        log.info("Updated complaintId={} status to {}", complaintId, newStatus);
+        return complaintMapper.toDTO(saved);
+    }
+
+    @Override
+    @Transactional
+    public UpvoteResponseDTO toggleUpvote(String complaintId, UUID authenticatedUserId) {
+        UUID parsedComplaintId = parseUuid(complaintId, "Complaint id");
+        Complaint complaint = repo.findById(parsedComplaintId)
+                .orElseThrow(() -> new ComplaintExceptions("Complaint not found with id: " + complaintId));
+
+        Optional<ComplaintUpvote> existing = upvoteRepository
+                .findByComplaint_ComplaintIdAndUser_UserId(parsedComplaintId, authenticatedUserId);
+
+        int currentCount = complaint.getUpvoteCount() != null ? complaint.getUpvoteCount() : 0;
+        boolean upvoted;
+
+        if (existing.isPresent()) {
+            upvoteRepository.delete(existing.get());
+            complaint.setUpvoteCount(Math.max(0, currentCount - 1));
+            upvoted = false;
+        } else {
+            Users user = userRepository.findById(authenticatedUserId)
+                    .orElseThrow(() -> new ComplaintExceptions("User not found with id: " + authenticatedUserId));
+            ComplaintUpvote upvote = ComplaintUpvote.builder()
+                    .complaint(complaint)
+                    .user(user)
+                    .build();
+            upvoteRepository.save(upvote);
+            complaint.setUpvoteCount(currentCount + 1);
+            upvoted = true;
+        }
+
+        Complaint saved = repo.save(complaint);
+        return UpvoteResponseDTO.builder()
+                .complaintId(saved.getComplaintId())
+                .upvoteCount(saved.getUpvoteCount())
+                .upvoted(upvoted)
+                .build();
     }
 
     @Override

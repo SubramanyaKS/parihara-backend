@@ -2,13 +2,17 @@ package com.parihara.parihara.service.impl;
 
 import com.parihara.parihara.dto.ComplaintRequestDTO;
 import com.parihara.parihara.dto.ComplaintResponseDTO;
+import com.parihara.parihara.dto.UpvoteResponseDTO;
+import com.parihara.parihara.enums.Status;
 import com.parihara.parihara.exceptions.ComplaintExceptions;
 import com.parihara.parihara.mapper.ComplaintMapper;
 import com.parihara.parihara.model.Category;
 import com.parihara.parihara.model.Complaint;
+import com.parihara.parihara.model.ComplaintUpvote;
 import com.parihara.parihara.model.Users;
 import com.parihara.parihara.repository.CategoryRepository;
 import com.parihara.parihara.repository.ComplaintRepository;
+import com.parihara.parihara.repository.ComplaintUpvoteRepository;
 import com.parihara.parihara.repository.UserRepository;
 import com.parihara.parihara.service.FileStorageService;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,6 +44,8 @@ class ComplaintServiceImplTest {
     private ComplaintServiceImpl complaintService;
     @Mock
     private ComplaintRepository repo;
+    @Mock
+    private ComplaintUpvoteRepository upvoteRepository;
     @Mock
     private UserRepository userRepository;
     @Mock
@@ -164,5 +170,41 @@ class ComplaintServiceImplTest {
                 () -> complaintService.withdrawComplaint(complaintId.toString(), otherUserId, false)
         );
         verify(repo, never()).delete(any());
+    }
+
+    @Test
+    void updateComplaintStatusSetsResolvedAtWhenResolved() {
+        when(repo.findById(complaintId)).thenReturn(Optional.of(complaint));
+        when(repo.save(complaint)).thenReturn(complaint);
+        when(complaintMapper.toDTO(complaint)).thenReturn(responseDTO);
+
+        complaintService.updateComplaintStatus(complaintId.toString(), Status.RESOLVED);
+
+        assertEquals(Status.RESOLVED, complaint.getStatus());
+        assertNotNull(complaint.getResolvedAt());
+        verify(repo).save(complaint);
+    }
+
+    @Test
+    void toggleUpvoteAddsAndRemovesUpvote() {
+        complaint.setUpvoteCount(0);
+        when(repo.findById(complaintId)).thenReturn(Optional.of(complaint));
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(upvoteRepository.findByComplaint_ComplaintIdAndUser_UserId(complaintId, userId))
+                .thenReturn(Optional.empty());
+        when(repo.save(complaint)).thenReturn(complaint);
+
+        UpvoteResponseDTO added = complaintService.toggleUpvote(complaintId.toString(), userId);
+        assertTrue(added.isUpvoted());
+        assertEquals(1, added.getUpvoteCount());
+
+        ComplaintUpvote existing = ComplaintUpvote.builder().complaint(complaint).user(user).build();
+        when(upvoteRepository.findByComplaint_ComplaintIdAndUser_UserId(complaintId, userId))
+                .thenReturn(Optional.of(existing));
+
+        UpvoteResponseDTO removed = complaintService.toggleUpvote(complaintId.toString(), userId);
+        assertFalse(removed.isUpvoted());
+        assertEquals(0, removed.getUpvoteCount());
+        verify(upvoteRepository).delete(existing);
     }
 }
