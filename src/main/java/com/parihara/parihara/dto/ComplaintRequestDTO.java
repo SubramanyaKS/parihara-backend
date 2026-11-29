@@ -23,6 +23,11 @@ public class ComplaintRequestDTO {
     private String title;
     @NotBlank
     private String location;
+
+    private Double latitude;
+
+    private Double longitude;
+
     @Size(min = 10, max = 1000)
     private String description;
 
@@ -30,6 +35,8 @@ public class ComplaintRequestDTO {
 
     @NotNull
     private UUID categoryId;
+
+    private UUID wardId;
 
     private Status status;
 
