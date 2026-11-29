@@ -1,19 +1,27 @@
 package com.parihara.parihara.service.impl;
 
+import com.parihara.parihara.dto.ComplaintCommentResponseDTO;
+import com.parihara.parihara.dto.ComplaintFeedbackDTO;
 import com.parihara.parihara.dto.ComplaintRequestDTO;
 import com.parihara.parihara.dto.ComplaintResponseDTO;
 import com.parihara.parihara.dto.UpvoteResponseDTO;
 import com.parihara.parihara.enums.Status;
+import com.parihara.parihara.enums.UserRole;
 import com.parihara.parihara.exceptions.ComplaintExceptions;
 import com.parihara.parihara.mapper.ComplaintMapper;
 import com.parihara.parihara.model.Category;
 import com.parihara.parihara.model.Complaint;
+import com.parihara.parihara.model.ComplaintComment;
+import com.parihara.parihara.model.ComplaintStatusHistory;
 import com.parihara.parihara.model.ComplaintUpvote;
 import com.parihara.parihara.model.Users;
 import com.parihara.parihara.repository.CategoryRepository;
+import com.parihara.parihara.repository.ComplaintCommentRepository;
 import com.parihara.parihara.repository.ComplaintRepository;
+import com.parihara.parihara.repository.ComplaintStatusHistoryRepository;
 import com.parihara.parihara.repository.ComplaintUpvoteRepository;
 import com.parihara.parihara.repository.UserRepository;
+import com.parihara.parihara.repository.WardRepository;
 import com.parihara.parihara.service.FileStorageService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -47,9 +55,15 @@ class ComplaintServiceImplTest {
     @Mock
     private ComplaintUpvoteRepository upvoteRepository;
     @Mock
+    private ComplaintCommentRepository commentRepository;
+    @Mock
+    private ComplaintStatusHistoryRepository statusHistoryRepository;
+    @Mock
     private UserRepository userRepository;
     @Mock
     private CategoryRepository categoryRepository;
+    @Mock
+    private WardRepository wardRepository;
     @Mock
     private ComplaintMapper complaintMapper;
     @Mock
@@ -109,13 +123,14 @@ class ComplaintServiceImplTest {
         when(images.getContentType()).thenReturn("image/jpeg");
         when(fileStorageService.uploadFile(images)).thenReturn("https://image.url/photo.jpg");
         when(repo.save(complaint)).thenReturn(complaint);
-        when(complaintMapper.toDTO(complaint)).thenReturn(responseDTO);
+        when(complaintMapper.toDTO(complaint, false)).thenReturn(responseDTO);
 
         ComplaintResponseDTO result = complaintService.raiseComplaint(dto, images, userId);
 
         assertNotNull(result);
         assertEquals(complaintId, result.getComplaintId());
         assertEquals("https://image.url/photo.jpg", complaint.getImageUrl());
+        assertNotNull(complaint.getSlaDeadline());
         verify(repo).save(complaint);
         verify(fileStorageService).uploadFile(images);
     }
@@ -126,12 +141,13 @@ class ComplaintServiceImplTest {
         when(categoryRepository.findById(categoryId)).thenReturn(Optional.of(category));
         when(complaintMapper.toEntity(dto, user, category)).thenReturn(complaint);
         when(repo.save(complaint)).thenReturn(complaint);
-        when(complaintMapper.toDTO(complaint)).thenReturn(responseDTO);
+        when(complaintMapper.toDTO(complaint, false)).thenReturn(responseDTO);
 
         ComplaintResponseDTO result = complaintService.raiseComplaint(dto, null, userId);
 
         assertNotNull(result);
         assertNull(complaint.getImageUrl());
+        assertNotNull(complaint.getSlaDeadline());
         verify(repo).save(complaint);
         verify(fileStorageService, never()).uploadFile(any());
     }
@@ -154,7 +170,7 @@ class ComplaintServiceImplTest {
     void getComplaintByUserIdReturnsEmptyListWhenNoneFound() {
         when(repo.findByUser_UserId(userId)).thenReturn(Collections.emptyList());
 
-        List<ComplaintResponseDTO> result = complaintService.getComplaintByUserId(userId);
+        List<ComplaintResponseDTO> result = complaintService.getComplaintByUserId(userId, userId);
 
         assertNotNull(result);
         assertTrue(result.isEmpty());
@@ -169,20 +185,109 @@ class ComplaintServiceImplTest {
                 AccessDeniedException.class,
                 () -> complaintService.withdrawComplaint(complaintId.toString(), otherUserId, false)
         );
-        verify(repo, never()).delete(any());
+        verify(repo, never()).delete(any(Complaint.class));
     }
 
     @Test
     void updateComplaintStatusSetsResolvedAtWhenResolved() {
         when(repo.findById(complaintId)).thenReturn(Optional.of(complaint));
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(repo.save(complaint)).thenReturn(complaint);
-        when(complaintMapper.toDTO(complaint)).thenReturn(responseDTO);
+        when(complaintMapper.toDTO(complaint, false)).thenReturn(responseDTO);
 
-        complaintService.updateComplaintStatus(complaintId.toString(), Status.RESOLVED);
+        complaintService.updateComplaintStatus(complaintId.toString(), Status.RESOLVED, userId);
 
         assertEquals(Status.RESOLVED, complaint.getStatus());
         assertNotNull(complaint.getResolvedAt());
         verify(repo).save(complaint);
+        verify(statusHistoryRepository).save(any(ComplaintStatusHistory.class));
+    }
+
+    @Test
+    void assignOfficerAssignsAndRecordsHistory() {
+        UUID officerId = UUID.randomUUID();
+        Users officer = Users.builder().userId(officerId).userName("officer1").role(UserRole.OFFICER).build();
+        UUID adminId = UUID.randomUUID();
+        Users admin = Users.builder().userId(adminId).userName("admin1").role(UserRole.ADMIN).build();
+        complaint.setStatus(Status.SUBMITTED);
+
+        when(repo.findById(complaintId)).thenReturn(Optional.of(complaint));
+        when(userRepository.findById(officerId)).thenReturn(Optional.of(officer));
+        when(userRepository.findById(adminId)).thenReturn(Optional.of(admin));
+        when(repo.save(complaint)).thenReturn(complaint);
+        when(complaintMapper.toDTO(complaint, false)).thenReturn(responseDTO);
+
+        complaintService.assignOfficer(complaintId.toString(), officerId, "Urgent fix", adminId);
+
+        assertEquals(officer, complaint.getAssignedOfficer());
+        assertEquals(Status.ASSIGNED, complaint.getStatus());
+        verify(statusHistoryRepository).save(any(ComplaintStatusHistory.class));
+    }
+
+    @Test
+    void resolveComplaintUploadsProofAndMarksResolved() throws IOException {
+        when(repo.findById(complaintId)).thenReturn(Optional.of(complaint));
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(images.isEmpty()).thenReturn(false);
+        when(images.getContentType()).thenReturn("image/png");
+        when(fileStorageService.uploadFile(images)).thenReturn("https://res.cloudinary.com/proof.png");
+        when(repo.save(complaint)).thenReturn(complaint);
+        when(complaintMapper.toDTO(complaint, false)).thenReturn(responseDTO);
+
+        complaintService.resolveComplaint(complaintId.toString(), "Pipe replaced", images, userId);
+
+        assertEquals(Status.RESOLVED, complaint.getStatus());
+        assertEquals("https://res.cloudinary.com/proof.png", complaint.getResolutionImageUrl());
+        assertEquals("Pipe replaced", complaint.getResolutionNote());
+        assertNotNull(complaint.getResolvedAt());
+        verify(statusHistoryRepository).save(any(ComplaintStatusHistory.class));
+    }
+
+    @Test
+    void addCommentSavesAndReturnsDTO() {
+        ComplaintComment savedComment = ComplaintComment.builder()
+                .commentId(UUID.randomUUID())
+                .complaint(complaint)
+                .author(user)
+                .message("Team is on the way")
+                .build();
+        when(repo.findById(complaintId)).thenReturn(Optional.of(complaint));
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(commentRepository.save(any(ComplaintComment.class))).thenReturn(savedComment);
+
+        ComplaintCommentResponseDTO dtoResult = complaintService.addComment(complaintId.toString(), "Team is on the way", userId);
+
+        assertEquals("Team is on the way", dtoResult.getMessage());
+        assertEquals(userId, dtoResult.getAuthorId());
+    }
+
+    @Test
+    void submitFeedbackRequiresResolvedStatusAndOwner() {
+        complaint.setStatus(Status.RESOLVED);
+        when(repo.findById(complaintId)).thenReturn(Optional.of(complaint));
+        when(repo.save(complaint)).thenReturn(complaint);
+        when(upvoteRepository.existsByComplaint_ComplaintIdAndUser_UserId(complaintId, userId)).thenReturn(false);
+        when(complaintMapper.toDTO(complaint, false)).thenReturn(responseDTO);
+
+        complaintService.submitFeedback(complaintId.toString(), new ComplaintFeedbackDTO(5, "Great job"), userId);
+
+        assertEquals(5, complaint.getRating());
+        assertEquals("Great job", complaint.getFeedback());
+    }
+
+    @Test
+    void reopenComplaintResetsStatusToSubmitted() {
+        complaint.setStatus(Status.RESOLVED);
+        when(repo.findById(complaintId)).thenReturn(Optional.of(complaint));
+        when(repo.save(complaint)).thenReturn(complaint);
+        when(upvoteRepository.existsByComplaint_ComplaintIdAndUser_UserId(complaintId, userId)).thenReturn(false);
+        when(complaintMapper.toDTO(complaint, false)).thenReturn(responseDTO);
+
+        complaintService.reopenComplaint(complaintId.toString(), userId);
+
+        assertEquals(Status.SUBMITTED, complaint.getStatus());
+        assertNull(complaint.getResolvedAt());
+        assertNotNull(complaint.getSlaDeadline());
     }
 
     @Test

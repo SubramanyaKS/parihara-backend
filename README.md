@@ -1,161 +1,137 @@
-# Parihara
+# Parihara Backend
 
-**Parihara** is a Spring Boot-based backend application for submitting and managing citizen complaints to government authorities. It provides user authentication (JWT), role-based access (user/admin), complaint lifecycle management, category management, and image uploads via Cloudinary.
-
----
-
-## Table of Contents
-
-- [Features](#features) ✅
-- [Tech Stack](#tech-stack) 🔧
-- [Requirements](#requirements) 📋
-- [Quick Start](#quick-start) ⚡️
-- [Configuration](#configuration) 🔐
-- [Running & Building](#running--building) 🛠️
-- [API Overview](#api-overview) 🧭
-- [Testing](#testing) ✅
-- [Contributing](#contributing) 🤝
-- [License](#license) 📄
-- [Maintainers / Support](#maintainers--support) 📬
+**Parihara** is a Spring Boot 3.5 (Java 17) REST API backend for citizen grievance reporting and municipal resolution. It powers:
+- **Parihara Mobile (Flutter)** — for **Citizens (`USER`)**
+- **Parihara Web (Next.js)** — for **Field Officers (`OFFICER`)** and **Admins (`ADMIN`)**
 
 ---
 
 ## Features
 
-- User registration & authentication (JWT based)
-- Role-based authorization (ADMIN / USER)
-- Create, list, view and withdraw complaints
-- Category management (create, list, delete)
-- Image upload and storage via Cloudinary
-- PostgreSQL persistence with Spring Data JPA
-- Profiles for `dev`, `test`, and `prod`
-
-## Tech Stack
-
-- Java 17
-- Spring Boot 3.x
-- Spring Security (JWT)
-- Spring Data JPA (Hibernate)
-- PostgreSQL
-- Cloudinary for media storage
-- Maven for build
-
-## Requirements
-
-- Java 17
-- Maven 3.6+
-- PostgreSQL (or any JDBC-compatible DB configured in `application.yml`)
-- Cloudinary account (for image uploads)
-
-## Quick Start
-
-1. Clone the repository:
-
-```bash
-git clone https://github.com/SubramanyaKS/parihara-backend
-cd parihara-backend
-```
-
-2. Create environment variables required by `src/main/resources/application.yml` (see Configuration below).
-
-3. Run the application:
-
-```bash
-# run with Maven
-mvn spring-boot:run
-
-# or build then run jar
-mvn clean package -DskipTests
-java -jar target/parihara-0.0.1-SNAPSHOT.jar
-```
-
-You can activate a profile by setting `-Dspring.profiles.active=dev|test|prod` or via environment variables.
-
-## Configuration
-
-This project reads sensitive values from environment variables referenced in `src/main/resources/application.yml`:
-
-- `DATABASE_URL` (jdbc url)
-- `DATABASE_USERNAME`
-- `DATABASE_PASSWORD`
-- `JWT_SECRET`
-- `CLOUDINARY_CLOUD_NAME`
-- `CLOUDINARY_API_KEY`
-- `CLOUDINARY_API_SECRET`
-
-Example `.env` (do NOT commit this file):
-
-```dotenv
-DATABASE_URL=jdbc:postgresql://localhost:5432/<your-database>
-DATABASE_USERNAME=<your db username>
-DATABASE_PASSWORD=changeme
-JWT_SECRET=replace_with_secure_random_value
-CLOUDINARY_CLOUD_NAME=your_cloud_name
-CLOUDINARY_API_KEY=your_api_key
-CLOUDINARY_API_SECRET=your_api_secret
-```
-
-> Note: `spring.jpa.hibernate.ddl-auto=update` is configured: convenient for development but not recommended for production migrations—use a migration tool such as Flyway or Liquibase for production.
-
-## Running & Building
-
-- Build: `mvn clean package`
-- Run: `mvn spring-boot:run` or `java -jar target/parihara-0.0.1-SNAPSHOT.jar`
-- Run with profile: `-Dspring.profiles.active=dev`
-
-## API Overview
-
-Base path: `/api/v1`
-
-Auth:
-- `POST /api/v1/auth/users/register` — Register a new user. Body: `UserRequestDTO` JSON.
-- `POST /api/v1/auth/users/login` — Login. Body: `AuthRequestDTO` JSON. Returns a JWT string.
-
-Users (admin scoped):
-- `GET /api/v1/auth/users/admin/all` — List all users (requires `ADMIN`).
-- `GET /api/v1/auth/users/{id}` — Get single user by id.
-- `DELETE /api/v1/auth/users/{id}` — Delete a user.
-
-Complaints:
-- `POST /api/v1/complaint/raise` — Raise a complaint (multipart/form-data):
-  - `complaint` (JSON string — `ComplaintRequestDTO`) and optional `images` (file)
-- `GET /api/v1/complaint/all` — List all complaints
-- `GET /api/v1/complaint/{complaintId}` — Retrieve complaint by id
-- `GET /api/v1/complaint/user/{userId}` — Complaints by user
-- `DELETE /api/v1/complaint/{complaintId}` — Withdraw complaint
-
-Categories:
-- `POST /api/v1/category/add` — Add a category
-- `GET /api/v1/category/all` — List categories
-- `DELETE /api/v1/category/{categoryId}` — Delete category
-
-Authentication:
-- Protected endpoints require the `Authorization` header: `Authorization: Bearer <JWT_TOKEN>`
-
-## Testing
-
-- Unit & integration: `mvn test`
-- Add tests in `src/test/java` following existing patterns.
-
-## Contributing
-
-Thanks for considering contributing! Please follow these guidelines:
-
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feat/your-feature`
-3. Commit changes with clear messages
-4. Open a Pull Request with a description of the change
-
-Please open issues for bugs or feature requests. Consider adding tests for any bug fixes or features.
-
-## License
-
-This repository does not currently contain a `LICENSE` file. Add a license (for example, the [MIT License](https://opensource.org/licenses/MIT)) to make the project open-source-friendly.
-
-## Maintainers / Support
-
-If you need help or want to contribute, please open an issue in this repository.
+- **Authentication & Sessions:**
+  - Short-lived JWT access tokens (15 min default) + SHA-256 hashed rotating refresh tokens (30 days default) with reuse detection
+  - Role-based access control (`USER`, `OFFICER`, `ADMIN`) and resource ownership checks
+  - Admin bootstrap seeder via environment variables
+  - Profile editing, Cloudinary avatar upload, password change, logout & logout-all-devices
+- **Citizen Complaint Lifecycle:**
+  - Raise complaints with optional Cloudinary image upload, GPS coordinates (`latitude`, `longitude`), and automatic SLA deadline calculation
+  - Community feed with search (`q`), filters (`categoryId`, `status`, `severity`), sorting, pagination, and `upvotedByMe` indicator
+  - Per-user toggle upvoting, comments thread, status history timeline, post-resolution rating & feedback (1–5), reopen, and withdraw
+- **Officer & Admin Operations:**
+  - Officer assigned queue (`/assigned-to-me`) sorted by earliest SLA deadline
+  - Assign / reassign officers, update complaint status, and resolve with Cloudinary proof photo + resolution note
+  - Full CRUD for Categories, Departments, and Wards
+  - Officer account creation, role management, and account enable/disable (with automatic session revocation)
+  - Role-scoped Dashboard Analytics API (`/api/v1/dashboard/stats`)
+- **Observability & Docs:** Swagger/OpenAPI UI (`/swagger-ui.html`), Spring Boot Actuator (`/actuator/health`), Docker & Docker Compose support.
 
 ---
 
-Thank you for using Parihara — contributions and feedback are welcome! 🎉
+## Tech Stack
+
+- **Java 17**, **Spring Boot 3.5.5**
+- **Spring Security** (Stateless JWT + Refresh Tokens + `@EnableMethodSecurity`)
+- **Spring Data JPA (Hibernate)** + **PostgreSQL 15+**
+- **Cloudinary** (complaint photos, resolution proofs, user avatars)
+- **SpringDoc OpenAPI 2.8** (Swagger UI)
+- **Maven** & **Docker**
+
+---
+
+## Prerequisites
+
+- Java 17+
+- Maven 3.9+ (or use the included `./mvnw` / `.\mvnw.cmd` wrapper)
+- PostgreSQL 15+
+- Cloudinary account
+
+---
+
+## Configuration (`.env`)
+
+Create a `.env` file in the project root (`parihara/.env` — never commit this file):
+
+```dotenv
+DATABASE_URL=jdbc:postgresql://localhost:5432/parihara
+DATABASE_USERNAME=postgres
+DATABASE_PASSWORD=your_db_password
+
+# Base64-encoded 256-bit+ secret
+JWT_SECRET=your_base64_encoded_secret_key
+JWT_EXPIRATION_MS=900000
+JWT_REFRESH_EXPIRATION_MS=2592000000
+
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
+
+# Comma-separated browser origins for Parihara Web
+CORS_ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5173
+
+# Optional: bootstrap initial ADMIN user on first startup
+ADMIN_BOOTSTRAP_ENABLED=true
+ADMIN_USERNAME=admin
+ADMIN_EMAIL=admin@parihara.local
+ADMIN_PHONE=9999999999
+ADMIN_PASSWORD=Admin@1234
+```
+
+> **Note:** `JPA_DDL_AUTO` defaults to `update` in `application.yml` for local development and is locked to `validate` in `application-prod.yml`.
+
+---
+
+## Running Locally
+
+### With Maven Wrapper
+```bash
+# Default profile (port 8080)
+./mvnw spring-boot:run
+
+# Dev profile (port 8081)
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+```
+
+### With Docker Compose
+```bash
+docker compose up --build
+```
+
+### Seed Demo Categories (Optional)
+An idempotent PostgreSQL seed script with 10 starter categories is provided:
+```bash
+psql -U <DATABASE_USERNAME> -d parihara -f src/main/resources/sql/seed_categories.sql
+```
+
+---
+
+## API Overview
+
+Full request/response schemas and Flutter integration examples are documented in **[API_CONTRACT.md](API_CONTRACT.md)**.
+
+| Module | Base Path | Highlights |
+| :--- | :--- | :--- |
+| **Auth & Users** | `/api/v1/auth/users` | `/register`, `/login`, `/refresh`, `/logout`, `/logout-all`, `/me`, `/me/avatar`, `/change-password`, `/admin/all`, `/admin/officers`, `/admin/{id}/role`, `/admin/{id}/status` |
+| **Complaints** | `/api/v1/complaint` | `/raise` (multipart), `/feed`, `/my`, `/all`, `/assigned-to-me`, `/{id}`, `/{id}/assign`, `/{id}/status`, `/{id}/resolve` (multipart), `/{id}/upvote`, `/{id}/comments`, `/{id}/history`, `/{id}/feedback`, `/{id}/reopen` |
+| **Categories** | `/api/v1/category` | `/all`, `/admin/add`, `/admin/{id}` |
+| **Departments** | `/api/v1/departments` | `/all`, `/admin/add`, `/admin/{id}` |
+| **Wards** | `/api/v1/wards` | `/all`, `/admin/add`, `/admin/{id}` |
+| **Dashboard** | `/api/v1/dashboard` | `/stats` (`ADMIN` / `OFFICER`) |
+
+Interactive Swagger docs: `http://localhost:8080/swagger-ui.html`
+
+---
+
+## Testing
+
+Run the unit test suite (25 tests):
+```bash
+./mvnw test "-Dtest=ComplaintMapperTest,UserMapperTest,ComplaintServiceImplTest,RefreshTokenServiceImplTest,DashboardServiceImplTest"
+```
+
+---
+
+## Additional Documentation
+
+- [API_CONTRACT.md](API_CONTRACT.md) — Complete REST API specification for Flutter & Web clients
+- [FLUTTER_CITIZEN_GUIDE.md](FLUTTER_CITIZEN_GUIDE.md) — Flutter Citizen app models, screens, and Dio integration snippets
+- [ROADMAP.md](ROADMAP.md) — Prioritized roadmap (P0 → P3) for future milestones
