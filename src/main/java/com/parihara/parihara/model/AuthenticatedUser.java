@@ -56,6 +56,6 @@ public class AuthenticatedUser implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return true;
+        return users.isEnabled();
     }
 }

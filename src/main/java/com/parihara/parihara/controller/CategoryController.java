@@ -1,16 +1,18 @@
 package com.parihara.parihara.controller;
 
-import com.parihara.parihara.model.Category;
+import com.parihara.parihara.dto.CategoryRequestDTO;
+import com.parihara.parihara.dto.CategoryResponseDTO;
 import com.parihara.parihara.service.CategoryService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
-@CrossOrigin
 @RequestMapping("/api/v1/category")
 public class CategoryController {
 
@@ -21,20 +23,19 @@ public class CategoryController {
     }
 
     @PostMapping("/admin/add")
-    public ResponseEntity<java.util.Map<String, String>> addCategory(@RequestBody Category category) {
-        String response = categoryService.addCategory(category);
-        return ResponseEntity.status(HttpStatus.CREATED).body(java.util.Map.of("message", response));
+    public ResponseEntity<CategoryResponseDTO> addCategory(@Valid @RequestBody CategoryRequestDTO request) {
+        CategoryResponseDTO created = categoryService.addCategory(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @GetMapping("/all")
-    public ResponseEntity<List<Category>> getAllCategory() {
-        List<Category> categories = categoryService.getAllCategory();
-        return ResponseEntity.ok(categories);
+    public ResponseEntity<List<CategoryResponseDTO>> getAllCategory() {
+        return ResponseEntity.ok(categoryService.getAllCategory());
     }
 
     @DeleteMapping("/admin/{categoryId}")
-    public ResponseEntity<java.util.Map<String, String>> deleteCategory(@PathVariable UUID categoryId) {
+    public ResponseEntity<Map<String, String>> deleteCategory(@PathVariable UUID categoryId) {
         String response = categoryService.deleteCategory(categoryId);
-        return ResponseEntity.ok(java.util.Map.of("message", response));
+        return ResponseEntity.ok(Map.of("message", response));
     }
 }

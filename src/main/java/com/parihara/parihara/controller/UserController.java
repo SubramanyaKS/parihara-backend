@@ -2,10 +2,15 @@ package com.parihara.parihara.controller;
 
 import com.parihara.parihara.dto.AuthRequestDTO;
 import com.parihara.parihara.dto.AuthResponseDTO;
+import com.parihara.parihara.dto.ChangePasswordDTO;
+import com.parihara.parihara.dto.OfficerCreateRequestDTO;
 import com.parihara.parihara.dto.PaginatedResponse;
 import com.parihara.parihara.dto.RefreshTokenRequestDTO;
+import com.parihara.parihara.dto.UserProfileUpdateDTO;
 import com.parihara.parihara.dto.UserRequestDTO;
 import com.parihara.parihara.dto.UserResponseDTO;
+import com.parihara.parihara.dto.UserRoleUpdateDTO;
+import com.parihara.parihara.dto.UserStatusUpdateDTO;
 import com.parihara.parihara.enums.UserRole;
 import com.parihara.parihara.model.AuthenticatedUser;
 import com.parihara.parihara.service.UserService;
@@ -14,17 +19,18 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Map;
 import java.util.UUID;
 
 @RestController
-@CrossOrigin
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/auth/users")
 public class UserController {
@@ -46,9 +52,53 @@ public class UserController {
         return ResponseEntity.ok(response);
     }
 
+    @PreAuthorize("hasAuthority('ADMIN')")
+    @PostMapping("/admin/officers")
+    public ResponseEntity<UserResponseDTO> createOfficer(@Valid @RequestBody OfficerCreateRequestDTO request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.createOfficer(request));
+    }
+
+    @PreAuthorize("hasAuthority('ADMIN')")
+    @PatchMapping("/admin/{id}/role")
+    public ResponseEntity<UserResponseDTO> updateUserRole(
+            @PathVariable UUID id,
+            @Valid @RequestBody UserRoleUpdateDTO request) {
+        return ResponseEntity.ok(service.updateUserRole(id, request.getRole()));
+    }
+
+    @PreAuthorize("hasAuthority('ADMIN')")
+    @PatchMapping("/admin/{id}/status")
+    public ResponseEntity<UserResponseDTO> updateUserStatus(
+            @PathVariable UUID id,
+            @Valid @RequestBody UserStatusUpdateDTO request) {
+        return ResponseEntity.ok(service.updateUserStatus(id, request.getEnabled()));
+    }
+
     @GetMapping("/me")
     public ResponseEntity<UserResponseDTO> getCurrentUser(@AuthenticationPrincipal AuthenticatedUser currentUser) {
         return ResponseEntity.ok(service.getUserById(currentUser.getUserId()));
+    }
+
+    @PatchMapping("/me")
+    public ResponseEntity<UserResponseDTO> updateCurrentUser(
+            @Valid @RequestBody UserProfileUpdateDTO updateDTO,
+            @AuthenticationPrincipal AuthenticatedUser currentUser) {
+        return ResponseEntity.ok(service.updateProfile(currentUser.getUserId(), updateDTO));
+    }
+
+    @PostMapping(value = "/me/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<UserResponseDTO> updateAvatar(
+            @RequestPart("image") MultipartFile image,
+            @AuthenticationPrincipal AuthenticatedUser currentUser) {
+        return ResponseEntity.ok(service.updateAvatar(currentUser.getUserId(), image));
+    }
+
+    @PostMapping("/change-password")
+    public ResponseEntity<Map<String, String>> changePassword(
+            @Valid @RequestBody ChangePasswordDTO dto,
+            @AuthenticationPrincipal AuthenticatedUser currentUser) {
+        service.changePassword(currentUser.getUserId(), dto);
+        return ResponseEntity.ok(Map.of("message", "Password updated successfully"));
     }
 
     @GetMapping("/{id}")

@@ -30,7 +30,17 @@ public class UserMapper {
         userResponseDTO.setUserName(users.getUserName());
         userResponseDTO.setPhoneNumber(users.getPhoneNumber());
         userResponseDTO.setEmailId(users.getEmailId());
+        userResponseDTO.setProfileUrl(users.getProfileUrl());
         userResponseDTO.setRole(users.getRole());
+        userResponseDTO.setEnabled(users.isEnabled());
+        if (users.getDepartment() != null) {
+            userResponseDTO.setDepartmentId(users.getDepartment().getId());
+            userResponseDTO.setDepartmentName(users.getDepartment().getName());
+        }
+        if (users.getWard() != null) {
+            userResponseDTO.setWardId(users.getWard().getId());
+            userResponseDTO.setWardName(users.getWard().getName());
+        }
         return userResponseDTO;
 
     }
