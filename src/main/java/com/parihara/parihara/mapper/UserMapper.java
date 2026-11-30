@@ -16,7 +16,7 @@ public class UserMapper {
         Users user = new Users();
         user.setUserName(dto.getUserName());
         user.setPhoneNumber(dto.getPhoneNumber());
-        user.setRole(dto.getRole());
+        user.setRole(com.parihara.parihara.enums.UserRole.USER);
         user.setEmailId(dto.getEmailId());
         return user;
     }
@@ -30,7 +30,17 @@ public class UserMapper {
         userResponseDTO.setUserName(users.getUserName());
         userResponseDTO.setPhoneNumber(users.getPhoneNumber());
         userResponseDTO.setEmailId(users.getEmailId());
+        userResponseDTO.setProfileUrl(users.getProfileUrl());
         userResponseDTO.setRole(users.getRole());
+        userResponseDTO.setEnabled(users.isEnabled());
+        if (users.getDepartment() != null) {
+            userResponseDTO.setDepartmentId(users.getDepartment().getId());
+            userResponseDTO.setDepartmentName(users.getDepartment().getName());
+        }
+        if (users.getWard() != null) {
+            userResponseDTO.setWardId(users.getWard().getId());
+            userResponseDTO.setWardName(users.getWard().getName());
+        }
         return userResponseDTO;
 
     }

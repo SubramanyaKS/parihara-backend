@@ -1,5 +1,10 @@
 package com.parihara.parihara.enums;
 
 public enum Status {
-    SUBMITTED,PROGRESS,RESOLVED,REJECTED
+    SUBMITTED,
+    ACKNOWLEDGED,
+    ASSIGNED,
+    IN_PROGRESS,
+    RESOLVED,
+    REJECTED
 }

@@ -32,9 +32,12 @@ class ComplaintMapperTest {
         ComplaintRequestDTO dto = new ComplaintRequestDTO(
                 "Water Leakage",
                 "Delhi",
+                28.6139,
+                77.2090,
                 "Pipe broken near street",
                 userId,
                 categoryId,
+                null,
                 Status.SUBMITTED,
                 null
         );
@@ -102,6 +105,9 @@ class ComplaintMapperTest {
     @Test
     void shouldHandleNullFieldsGracefully() {
         ComplaintRequestDTO dto = new ComplaintRequestDTO(
+                null,
+                null,
+                null,
                 null,
                 null,
                 null,

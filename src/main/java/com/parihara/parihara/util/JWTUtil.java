@@ -18,14 +18,28 @@ public class JWTUtil {
     @Value("${jwt.secret}")
     private String secret;
 
+    @Value("${jwt.expiration-ms:86400000}")
+    private long expirationMs;
+
     public String generateToken(String username, UUID id) {
         Map<String, Object> claims = new HashMap<>();
-        claims.put("userId", id);
-        return Jwts.builder().claims(claims).subject(username).issuedAt(new Date(System.currentTimeMillis())).expiration(new Date(System.currentTimeMillis() + 1000 * 60 * 30))
-                .signWith(getKey()).compact();
+        claims.put("userId", id != null ? id.toString() : null);
+        Date now = new Date();
+        Date expiry = new Date(now.getTime() + expirationMs);
+        return Jwts.builder()
+                .claims(claims)
+                .subject(username)
+                .issuedAt(now)
+                .expiration(expiry)
+                .signWith(getSigningKey())
+                .compact();
     }
 
-    private SecretKey getKey() {
+    public long getExpirationMs() {
+        return expirationMs;
+    }
+
+    private SecretKey getSigningKey() {
         byte[] keyBytes = Decoders.BASE64.decode(secret);
         return Keys.hmacShaKeyFor(keyBytes);
     }
@@ -35,7 +49,8 @@ public class JWTUtil {
     }
 
     public UUID extractUserId(String token) {
-        return extractClaim(token, claims -> claims.get("userId", UUID.class));
+        String userId = extractClaim(token, claims -> claims.get("userId", String.class));
+        return userId != null ? UUID.fromString(userId) : null;
     }
 
     private <T> T extractClaim(String token, Function<Claims, T> claimResolver) {
@@ -44,12 +59,11 @@ public class JWTUtil {
     }
 
     private Claims extractAllClaims(String token) {
-        return Jwts.parser().verifyWith(getSigninKey()).build().parseSignedClaims(token).getPayload();
-    }
-
-    private SecretKey getSigninKey() {
-        byte[] keyBytes = Decoders.BASE64URL.decode(secret);
-        return Keys.hmacShaKeyFor(keyBytes);
+        return Jwts.parser()
+                .verifyWith(getSigningKey())
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
     }
 
     public boolean validateToken(String token, UserDetails userDetails) {
@@ -61,7 +75,7 @@ public class JWTUtil {
         return extractExpiration(token).before(new Date());
     }
 
-    private Date extractExpiration(String token) {
+    public Date extractExpiration(String token) {
         return extractClaim(token, Claims::getExpiration);
     }
 }
